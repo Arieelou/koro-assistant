@@ -22,6 +22,12 @@ function generateSKU(name) {
     .slice(0, 20) + '-' + Date.now().toString().slice(-4);
 }
 
+const CATEGORIES = [
+  { name: "Plugin Minecraft", value: "Plugin Minecraft" },
+  { name: "Map Minecraft", value: "Map Minecraft" },
+  { name: "Autres", value: "Autres" }
+];
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("product")
@@ -32,6 +38,7 @@ module.exports = {
         .addStringOption(opt => opt.setName("nom").setDescription("Nom du produit").setRequired(true))
         .addIntegerOption(opt => opt.setName("prix").setDescription("Prix en euros").setRequired(true))
         .addStringOption(opt => opt.setName("description").setDescription("Description du produit").setRequired(true))
+        .addStringOption(opt => opt.setName("categorie").setDescription("Catégorie du produit").setRequired(true).addChoices(...CATEGORIES))
         .addStringOption(opt => opt.setName("licence").setDescription("Politique de licence").setRequired(false))
         .addStringOption(opt => opt.setName("fichier").setDescription("Fichier livrable (chemin relatif)").setRequired(false))
     )
@@ -42,6 +49,7 @@ module.exports = {
         .addStringOption(opt => opt.setName("nom").setDescription("Nouveau nom").setRequired(false))
         .addIntegerOption(opt => opt.setName("prix").setDescription("Nouveau prix en euros").setRequired(false))
         .addStringOption(opt => opt.setName("description").setDescription("Nouvelle description").setRequired(false))
+        .addStringOption(opt => opt.setName("categorie").setDescription("Nouvelle catégorie").setRequired(false).addChoices(...CATEGORIES))
         .addStringOption(opt => opt.setName("licence").setDescription("Nouvelle politique de licence").setRequired(false))
         .addStringOption(opt => opt.setName("fichier").setDescription("Nouveau fichier livrable").setRequired(false))
     )
@@ -53,6 +61,7 @@ module.exports = {
     .addSubcommand(sub =>
       sub.setName("list")
         .setDescription("Lister tous les produits")
+        .addStringOption(opt => opt.setName("categorie").setDescription("Filtrer par catégorie").setRequired(false).addChoices(...CATEGORIES))
     )
     .addSubcommand(sub =>
       sub.setName("refresh")
@@ -72,7 +81,7 @@ module.exports = {
     const filtered = products
       .filter(p => p.sku.toLowerCase().includes(focused) || p.name.toLowerCase().includes(focused))
       .slice(0, 25)
-      .map(p => ({ name: `${p.name} (${p.sku})`, value: p.sku }));
+      .map(p => ({ name: `${p.name} (${p.sku}) - ${p.category || 'Autres'}`, value: p.sku }));
     await interaction.respond(filtered);
   },
   async execute(interaction) {
@@ -93,6 +102,7 @@ module.exports = {
         const nom = interaction.options.getString("nom");
         const prix = interaction.options.getInteger("prix");
         const description = interaction.options.getString("description");
+        const categorie = interaction.options.getString("categorie");
         const licence = interaction.options.getString("licence") || "Usage standard";
         const fichier = interaction.options.getString("fichier") || "";
 
@@ -106,6 +116,7 @@ module.exports = {
           name: nom,
           priceEUR: prix,
           description,
+          category: categorie,
           images: [],
           licensePolicy: licence,
           deliverableFile: fichier
@@ -120,6 +131,7 @@ module.exports = {
             { name: "SKU", value: `\`${sku}\``, inline: true },
             { name: "Nom", value: nom, inline: true },
             { name: "Prix", value: `€${prix}`, inline: true },
+            { name: "Catégorie", value: categorie, inline: true },
             { name: "Description", value: description, inline: false },
             { name: "Licence", value: licence, inline: true },
             { name: "Fichier", value: fichier || "Aucun", inline: true }
@@ -144,6 +156,7 @@ module.exports = {
         const nom = interaction.options.getString("nom");
         const prix = interaction.options.getInteger("prix");
         const description = interaction.options.getString("description");
+        const categorie = interaction.options.getString("categorie");
         const licence = interaction.options.getString("licence");
         const fichier = interaction.options.getString("fichier");
 
@@ -161,6 +174,10 @@ module.exports = {
         if (description && description !== product.description) {
           product.description = description;
           changes.push(`Description mise à jour`);
+        }
+        if (categorie && categorie !== product.category) {
+          product.category = categorie;
+          changes.push(`Catégorie: ${categorie}`);
         }
         if (licence && licence !== product.licensePolicy) {
           product.licensePolicy = licence;
@@ -182,6 +199,7 @@ module.exports = {
         const embed = successEmbed(`✅ Produit modifié avec succès !`, {
           fields: [
             { name: "SKU", value: `\`${sku}\``, inline: true },
+            { name: "Catégorie", value: product.category || "Autres", inline: true },
             { name: "Modifications", value: changes.join("\n"), inline: false }
           ]
         });
@@ -205,6 +223,7 @@ module.exports = {
           description: `Êtes-vous sûr de vouloir supprimer ce produit ?\n\n**${product.name}** (${product.sku})`,
           fields: [
             { name: "Prix", value: `€${product.priceEUR}`, inline: true },
+            { name: "Catégorie", value: product.category || "Autres", inline: true },
             { name: "Description", value: product.description, inline: false }
           ]
         });
@@ -228,23 +247,55 @@ module.exports = {
       }
 
       case "list": {
-        if (products.length === 0) {
-          return interaction.reply({ ephemeral: true, embeds: [errorEmbed("❌ Aucun produit dans le catalogue.")] });
+        const categorieFilter = interaction.options.getString("categorie");
+        let filteredProducts = products;
+        
+        if (categorieFilter) {
+          filteredProducts = products.filter(p => p.category === categorieFilter);
         }
 
-        const fields = products.map(p => ({
-          name: `${p.name} (${p.sku})`,
-          value: `**Prix:** €${p.priceEUR}\n**Description:** ${p.description.slice(0, 100)}${p.description.length > 100 ? '...' : ''}`,
-          inline: false
-        }));
+        if (filteredProducts.length === 0) {
+          const message = categorieFilter 
+            ? `❌ Aucun produit dans la catégorie "${categorieFilter}".`
+            : "❌ Aucun produit dans le catalogue.";
+          return interaction.reply({ ephemeral: true, embeds: [errorEmbed(message)] });
+        }
+
+        // Grouper par catégorie
+        const categories = {};
+        filteredProducts.forEach(p => {
+          const cat = p.category || "Autres";
+          if (!categories[cat]) categories[cat] = [];
+          categories[cat].push(p);
+        });
+
+        const fields = [];
+        Object.entries(categories).forEach(([cat, prods]) => {
+          const { getCategoryEmoji } = require("../../modules/catalog/seed");
+          const emoji = getCategoryEmoji(cat);
+          
+          const productList = prods.map(p => 
+            `• **${p.name}** (${p.sku}) - €${p.priceEUR}`
+          ).join("\n");
+          
+          fields.push({
+            name: `${emoji} ${cat} (${prods.length})`,
+            value: productList,
+            inline: false
+          });
+        });
+
+        const title = categorieFilter 
+          ? `📦 Produits - ${categorieFilter} (${filteredProducts.length})`
+          : `📦 Catalogue complet (${filteredProducts.length})`;
 
         const embed = brandEmbed({
-          title: `📦 Catalogue produits (${products.length})`,
+          title,
           fields: fields.slice(0, 10) // Limite Discord
         });
 
-        if (products.length > 10) {
-          embed.setFooter({ text: `... et ${products.length - 10} autres produits` });
+        if (fields.length > 10) {
+          embed.setFooter({ text: `... et ${fields.length - 10} autres catégories` });
         }
 
         await interaction.reply({ embeds: [embed] });

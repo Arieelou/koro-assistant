@@ -15,6 +15,7 @@ module.exports = {
   name: "interactionCreate",
   once: false,
   async execute(interaction, client) {
+    const startTime = Date.now();
     const ticketManager = new TicketManager(client);
     
     try {
@@ -22,10 +23,16 @@ module.exports = {
       if (interaction.type === InteractionType.ApplicationCommandAutocomplete) {
         const command = client.commands.get(interaction.commandName);
         if (command?.autocomplete) {
-          try { await command.autocomplete(interaction, client); } catch (e) { logger.error("autocomplete error:", e); }
+          try { 
+            await command.autocomplete(interaction, client); 
+          } catch (e) { 
+            logger.error("Autocomplete error for", interaction.commandName, ":", e);
+            await interaction.respond([]).catch(() => {});
+          }
         } else {
           await interaction.respond([]).catch(() => {});
         }
+        logger.perf(`Autocomplete: ${interaction.commandName}`, startTime);
         return;
       }
 
@@ -475,26 +482,56 @@ module.exports = {
       if (interaction.isButton() && interaction.customId.startsWith("catalog:")) {
         const parts = interaction.customId.split(":");
         const action = parts[1];
-        const arg = parts[2];
-        const products = (require("../../config.json").products) || [];
 
         if (action === "buy") {
           return handleBuy(interaction, parts[2]);
         }
 
-        // Pagination
-        const cache = readJson(".cache/catalog.json", {});
-        const page = Number(arg) || 0;
-        let newPage = page;
-        if (action === "next") newPage = page + 1;
-        if (action === "prev") newPage = Math.max(0, page - 1);
-        const pages = Math.max(1, Math.ceil(products.length / 5));
-        if (newPage >= pages) newPage = pages - 1;
+        if (action === "back") {
+          const { buildCatalogMainEmbed, buildCatalogSelectMenu } = require("../modules/catalog/seed");
+          const products = (require("../../config.json").products) || [];
+          
+          const embed = buildCatalogMainEmbed(products);
+          const selectMenu = buildCatalogSelectMenu(products);
+          
+          await interaction.update({
+            content: `🛒 **Product Catalog** (${products.length} products available)`,
+            embeds: [embed],
+            components: selectMenu ? [selectMenu] : []
+          });
+          return;
+        }
+      }
 
-        const embeds = pageEmbeds(products, newPage);
-        const components = pageButtons(products, newPage);
-        await interaction.update({ content: `Product showcase (${products.length}) — Page ${newPage + 1}/${pages}`, embeds, components }).catch(() => {});
-        writeJson(".cache/catalog.json", { ...cache, page: newPage, messageId: cache.messageId });
+      // 7) Catalog select menu
+      if (interaction.isStringSelectMenu() && interaction.customId === "catalog:select") {
+        const categoryKey = interaction.values?.[0];
+        const { buildCatalogMainEmbed, buildCatalogSelectMenu, buildCategoryCatalogEmbed, buildCategoryButtons } = require("../modules/catalog/seed");
+        const products = (require("../../config.json").products) || [];
+        
+        // Reset the dropdown for this user by updating the original message
+        try {
+          const originalEmbed = buildCatalogMainEmbed(products);
+          const originalSelectMenu = buildCatalogSelectMenu(products);
+          await interaction.update({
+            content: `🛒 **Product Catalog** (${products.length} products available)`,
+            embeds: [originalEmbed],
+            components: originalSelectMenu ? [originalSelectMenu] : []
+          });
+        } catch (resetError) {
+          console.error("Error resetting catalog dropdown:", resetError);
+          await interaction.deferReply({ flags: 64 });
+        }
+        
+        const embed = buildCategoryCatalogEmbed(products, categoryKey);
+        const buttons = buildCategoryButtons(products, categoryKey);
+        
+        const replyMethod = interaction.deferred ? 'editReply' : 'followUp';
+        await interaction[replyMethod]({
+          flags: 64,
+          embeds: [embed],
+          components: buttons
+        });
         return;
       }
 
@@ -582,7 +619,104 @@ module.exports = {
         }
       }
 
-      // 9) Slash commands handling
+      // 9) Services select menu and buttons
+      if (interaction.isStringSelectMenu() && interaction.customId === "services:select") {
+        const categoryKey = interaction.values?.[0];
+        const { readServicesContent, buildServicesCategoryEmbed, buildServicesButtons } = require("../features/services");
+        
+        // Reset the dropdown for this user by updating the original message
+        try {
+          const content = readServicesContent();
+          if (content.data) {
+            const { buildServicesMainEmbed, buildServicesSelectMenu } = require("../features/services");
+            const originalBuilt = buildServicesMainEmbed(content.data);
+            const originalSelectMenu = buildServicesSelectMenu(content.data);
+            await interaction.update({
+              embeds: [originalBuilt.embed],
+              components: originalSelectMenu ? [originalSelectMenu] : []
+            });
+          }
+        } catch (resetError) {
+          console.error("Error resetting services dropdown:", resetError);
+          // If reset fails, just defer the reply to avoid interaction timeout
+          await interaction.deferReply({ flags: 64 });
+        }
+        
+        const content = readServicesContent();
+        if (!content.data) {
+          const replyMethod = interaction.deferred ? 'editReply' : 'followUp';
+          return interaction[replyMethod]({
+            flags: 64,
+            embeds: [errorEmbed("❌ Services content not available.")]
+          });
+        }
+
+        const embed = buildServicesCategoryEmbed(content.data, categoryKey);
+        if (!embed) {
+          const replyMethod = interaction.deferred ? 'editReply' : 'followUp';
+          return interaction[replyMethod]({
+            flags: 64,
+            embeds: [errorEmbed("❌ Service category not found.")]
+          });
+        }
+
+        const buttons = buildServicesButtons();
+        
+        const replyMethod = interaction.deferred ? 'editReply' : 'followUp';
+        await interaction[replyMethod]({
+          flags: 64,
+          embeds: [embed],
+          components: [buttons]
+        });
+        return;
+      }
+
+      if (interaction.isButton() && interaction.customId.startsWith("services:")) {
+        const action = interaction.customId.split(":")[1];
+        
+        if (action === "back") {
+          const { readServicesContent, buildServicesMainEmbed, buildServicesSelectMenu } = require("../features/services");
+          const content = readServicesContent();
+          
+          if (!content.data) {
+            return interaction.reply({
+              flags: 64,
+              embeds: [errorEmbed("❌ Services content not available.")]
+            });
+          }
+
+          const built = buildServicesMainEmbed(content.data);
+          const selectMenu = buildServicesSelectMenu(content.data);
+          
+          await interaction.update({
+            embeds: [built.embed],
+            components: selectMenu ? [selectMenu] : []
+          });
+          return;
+        }
+        
+        if (action === "contact") {
+          const embed = brandEmbed({
+            title: "🚀 Ready to Get Started?",
+            description: "Let's bring your vision to life! Our expert team is ready to help you create something amazing.",
+            fields: [
+              { name: "📍 How to get started", value: "Go to <#1407818322703290532> and select the service category that matches your project needs.", inline: false },
+              { name: "💬 Free Consultation", value: "We'll discuss your requirements and provide expert advice at no cost.", inline: true },
+              { name: "📋 Custom Quote", value: "Receive a detailed estimate tailored specifically to your project.", inline: true },
+              { name: "⏱️ Response Time", value: "We typically respond within 24 hours, often much faster!", inline: false },
+              { name: "💡 Pro Tip", value: "The more details you provide about your project, the more accurate our quote will be!", inline: false }
+            ]
+          });
+          
+          await interaction.reply({
+            flags: 64,
+            embeds: [embed]
+          });
+          return;
+        }
+      }
+
+      // 10) Slash commands handling
       if (interaction.type !== InteractionType.ApplicationCommand) return;
 
       const command = client.commands.get(interaction.commandName);

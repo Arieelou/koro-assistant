@@ -14,6 +14,11 @@ const logger = {
       console.log(chalk.magenta(`[${ts()}] [DEBUG]`), ...args);
     }
   },
+  // Add performance logging
+  perf: (label, startTime) => {
+    const duration = Date.now() - startTime;
+    console.log(chalk.blue(`[${ts()}] [PERF ] ${label}: ${duration}ms`));
+  },
 };
 
 module.exports = logger;

@@ -5,6 +5,8 @@ const logger = require("../utils/logger");
 
 async function loadCommands(client, commandsDir) {
   let totalDiscovered = 0;
+  let totalLoaded = 0;
+  const errors = [];
 
   if (!fs.existsSync(commandsDir)) {
     logger.warn(`Commands directory not found at ${commandsDir}. Creating one.`);
@@ -31,17 +33,21 @@ async function loadCommands(client, commandsDir) {
         const command = require(filePath);
         if (!command?.data?.name || typeof command.execute !== "function") {
           logger.warn(`Skipping invalid command at ${filePath}`);
+          errors.push(`Invalid command structure: ${filePath}`);
           continue;
         }
         totalDiscovered += 1;
         const name = command.data.name;
         if (client.commands.has(name)) {
           logger.warn(`Duplicate command name '${name}' found at ${filePath}. Overriding previous definition.`);
+          errors.push(`Duplicate command: ${name}`);
         }
         command.category = category;
         client.commands.set(name, command);
+        totalLoaded += 1;
       } catch (err) {
         logger.error(`Failed to load command ${filePath}`, err);
+        errors.push(`Load error: ${filePath} - ${err.message}`);
       }
     }
   }
@@ -49,8 +55,12 @@ async function loadCommands(client, commandsDir) {
   // Build unique commands JSON from final map
   const commandsJson = Array.from(client.commands.values()).map((c) => (typeof c.data.toJSON === "function" ? c.data.toJSON() : c.data));
 
-  logger.success(`Commands loaded: ${client.commands.size}`);
-  return { commandsJson, totalLoaded: client.commands.size };
+  logger.success(`Commands loaded: ${totalLoaded}/${totalDiscovered} discovered`);
+  if (errors.length > 0) {
+    logger.warn(`Command loading errors: ${errors.length}`);
+    errors.forEach(error => logger.debug(error));
+  }
+  return { commandsJson, totalLoaded, errors };
 }
 
 module.exports = { loadCommands };

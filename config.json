@@ -127,6 +127,7 @@
       "name": "Basic Plugin",
       "priceEUR": 29,
       "description": "Essential features to get started fast.",
+      "category": "Plugin Minecraft",
       "images": [],
       "licensePolicy": "Single-server license",
       "deliverableFile": ""
@@ -136,6 +137,7 @@
       "name": "Minecraft Spawn",
       "priceEUR": 79,
       "description": "Professional spawn ready to use.",
+      "category": "Map Minecraft",
       "images": [],
       "licensePolicy": "Single-use",
       "deliverableFile": ""

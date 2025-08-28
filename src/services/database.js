@@ -520,10 +520,17 @@ class DatabaseService {
     }
     
     try {
-      const { data, error } = await this.supabase
+      // Add timeout to prevent hanging
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error("Health check timeout")), 5000)
+      );
+      
+      const healthPromise = this.supabase
         .from("users")
         .select("count")
         .limit(1);
+      
+      const { data, error } = await Promise.race([healthPromise, timeoutPromise]);
 
       if (error) throw error;
       return { healthy: true, timestamp: new Date().toISOString() };
