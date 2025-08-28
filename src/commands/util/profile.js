@@ -15,7 +15,7 @@ module.exports = {
 
     if (!db.isEnabled()) {
       return interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ Base de données non disponible.")]
       });
     }

@@ -9,7 +9,7 @@ module.exports = {
     const db = getDatabase();
     const guild = interaction.guild;
     
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: 64 });
     
     // Fetch members with presences for accurate online count
     await guild.members.fetch({ withPresences: true }).catch(() => {});

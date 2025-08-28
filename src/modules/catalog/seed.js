@@ -217,7 +217,7 @@ async function handleBuy(interaction, sku) {
   const products = config.products || [];
   const product = products.find((p) => p.sku === sku);
   if (!product) {
-    return interaction.reply({ ephemeral: true, embeds: [brandEmbed({ title: "❌ Error", description: "Product not found." })] });
+    return interaction.reply({ flags: 64, embeds: [brandEmbed({ title: "❌ Error", description: "Product not found." })] });
   }
   
   // Vérifier si l'utilisateur existe en base
@@ -230,7 +230,7 @@ async function handleBuy(interaction, sku) {
   }
   
   try {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: 64 });
     const session = await stripeServer.createCheckoutSession({
       discord_user_id: interaction.user.id,
       discord_username: interaction.user.username,

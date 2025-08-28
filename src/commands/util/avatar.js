@@ -17,6 +17,6 @@ module.exports = {
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setLabel("Open Image").setStyle(ButtonStyle.Link).setURL(avatarWebp || avatarPng || avatarJpg)
     );
-    await interaction.reply({ ephemeral: true, embeds: [embed], components: [row] });
+    await interaction.reply({ flags: 64, embeds: [embed], components: [row] });
   },
 };

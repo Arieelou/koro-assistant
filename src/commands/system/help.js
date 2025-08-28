@@ -78,7 +78,7 @@ module.exports = {
   async execute(interaction) {
     const embed = buildIndexEmbed(interaction.client);
     const row = helpButtons("index");
-    await interaction.reply({ ephemeral: true, embeds: [embed], components: [row] });
+    await interaction.reply({ flags: 64, embeds: [embed], components: [row] });
   },
   // Expose helpers for button handling via require in interactionCreate if needed
   __buildIndexEmbed: buildIndexEmbed,

@@ -33,19 +33,19 @@ module.exports = {
     const hasAdmin = hasAdminRole(member) || member.permissions.has(PermissionFlagsBits.ManageGuild);
     if (!hasAdmin) {
       return interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ Vous devez avoir le rôle administrateur pour utiliser cette commande.")]
       });
     }
 
     if (!db.isEnabled()) {
       return interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ Base de données non disponible.")]
       });
     }
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: 64 });
 
     try {
       // Récupérer ou créer l'utilisateur

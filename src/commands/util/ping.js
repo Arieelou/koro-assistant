@@ -20,7 +20,7 @@ module.exports = {
   async execute(interaction) {
     const startTime = Date.now();
     const start = Date.now();
-    const sent = await interaction.reply({ content: "Pinging...", ephemeral: true, fetchReply: true });
+    const sent = await interaction.reply({ content: "Pinging...", flags: 64, withResponse: true });
     const rtt = sent.createdTimestamp - start;
     const ws = Math.round(interaction.client.ws.ping);
     const uptime = formatUptime(process.uptime());
@@ -53,9 +53,5 @@ module.exports = {
     });
 
     await interaction.editReply({ content: null, embeds: [embed] });
-    
-    // Log performance
-    const { logger } = require("../../utils/logger");
-    logger.perf("Ping command", startTime);
   },
 };

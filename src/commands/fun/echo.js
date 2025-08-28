@@ -11,7 +11,7 @@ module.exports = {
     const text = interaction.options.getString("text");
     await interaction.reply({
       embeds: [buildEmbed({ title: "Echo", description: text })],
-      ephemeral: true,
+      flags: 64,
     });
   },
 };

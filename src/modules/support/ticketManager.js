@@ -88,7 +88,7 @@ class TicketManager {
       const ticket = await this.db.getTicketByChannelId(interaction.channel.id);
       if (!ticket) {
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed("❌ Ticket non trouvé.")]
         });
       }
@@ -155,7 +155,7 @@ class TicketManager {
     } catch (error) {
       console.error('Erreur lors du traitement des réponses:', error);
       await interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ Une erreur est survenue lors du traitement de vos réponses.")]
       });
     }
@@ -172,7 +172,7 @@ class TicketManager {
     const hasSupport = supportRoleIds.some(roleId => member.roles.cache.has(roleId));
     if (!hasSupport) {
       return interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ Vous devez avoir un rôle de support pour prendre en charge ce ticket.")]
       });
     }
@@ -192,7 +192,7 @@ class TicketManager {
     if (userActiveTickets && userActiveTickets.length > 0) {
       const activeTicket = userActiveTickets[0];
       return interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed(`❌ You already have an active ticket assigned to you.\n\n**Current ticket:** <#${activeTicket.tickets.channel_id}>\n\nPlease complete or close your current ticket before claiming a new one.`)]
       });
     }
@@ -201,7 +201,7 @@ class TicketManager {
       const ticket = await this.db.getTicketByChannelId(interaction.channel.id);
       if (!ticket || ticket.status === 'closed') {
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed("❌ Ce ticket n'est pas valide ou est fermé.")]
         });
       }
@@ -210,7 +210,7 @@ class TicketManager {
       const existingAssignment = await this.db.getTicketAssignment(ticket.id);
       if (existingAssignment) {
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed("❌ Ce ticket est déjà pris en charge.")]
         });
       }
@@ -255,7 +255,7 @@ class TicketManager {
     } catch (error) {
       console.error('Erreur lors du claim:', error);
       await interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ Une erreur est survenue lors de la prise en charge.")]
       });
     }

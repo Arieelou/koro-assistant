@@ -28,14 +28,14 @@ module.exports = {
       const ticket = await db.getTicketByChannelId(interaction.channel.id);
       if (!ticket) {
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed("❌ This channel is not a valid ticket.")]
         });
       }
 
       if (ticket.status === 'closed') {
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed("❌ This ticket is already closed.")]
         });
       }
@@ -52,7 +52,7 @@ module.exports = {
       
       if (!isTicketOwner && !isAssigned) {
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed("❌ You can only close tickets that are assigned to you or that you created.")]
         });
       }
@@ -87,7 +87,7 @@ module.exports = {
     } catch (error) {
       console.error('Error during close:', error);
       await interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ An error occurred while closing the ticket.")]
       });
     }

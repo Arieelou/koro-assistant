@@ -13,7 +13,7 @@ module.exports = {
     const user = interaction.options.getUser("member") || interaction.user;
     const member = await interaction.guild.members.fetch(user.id).catch(() => null);
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: 64 });
 
     // Informations Discord de base
     const created = `<t:${Math.floor(user.createdTimestamp / 1000)}:R>`;

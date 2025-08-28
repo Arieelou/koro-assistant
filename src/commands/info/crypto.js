@@ -59,15 +59,15 @@ module.exports = {
     const id = mapSymbol[sym];
     if (!id) {
       const sugg = popular.slice(0, 5).map((s) => s.toUpperCase()).join(", ");
-      return interaction.reply({ ephemeral: true, embeds: [errorEmbed(`Unknown symbol. Try: **${sugg}**`)] });
+      return interaction.reply({ flags: 64, embeds: [errorEmbed(`Unknown symbol. Try: **${sugg}**`)] });
     }
 
     const key = `cg:${id}`;
     const cached = cache.get(key);
-    if (cached) return interaction.reply({ ephemeral: true, embeds: [cached] });
+    if (cached) return interaction.reply({ flags: 64, embeds: [cached] });
 
     try {
-      await interaction.deferReply({ ephemeral: true });
+      await interaction.deferReply({ flags: 64 });
       const mkt = await fetchMarkets(id);
       const { price, change, mcap } = await fetchPrice(id);
       const embed = brandEmbed({

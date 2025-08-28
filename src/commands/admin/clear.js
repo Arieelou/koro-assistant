@@ -27,11 +27,11 @@ module.exports = {
     const hasAdmin = hasAdminRole(member);
     const hasPerm = member.permissions?.has(PermissionFlagsBits.ManageMessages) || hasAdmin;
     if (!hasPerm) {
-      return interaction.reply({ ephemeral: true, embeds: [errorEmbed("**⚠️ Permission Denied**\nYou need ManageMessages or the configured ADMIN role.")] });
+      return interaction.reply({ flags: 64, embeds: [errorEmbed("**⚠️ Permission Denied**\nYou need ManageMessages or the configured ADMIN role.")] });
     }
 
     if (amount < 1 || amount > 100) {
-      return interaction.reply({ ephemeral: true, embeds: [errorEmbed("Amount must be between **1** and **100**.")] });
+      return interaction.reply({ flags: 64, embeds: [errorEmbed("Amount must be between **1** and **100**.")] });
     }
 
     const channel = interaction.channel;
@@ -57,12 +57,12 @@ module.exports = {
         ],
       });
 
-      await interaction.reply({ ephemeral: true, embeds: [embed] });
+      await interaction.reply({ flags: 64, embeds: [embed] });
     } catch (e) {
       const msg = e?.message?.includes("14 days")
         ? "**❌ Error**\nCannot delete messages older than **14 days**."
         : "**⚠️ Permission Denied**\nI couldn’t delete messages. Please verify I have the required permissions.";
-      await interaction.reply({ ephemeral: true, embeds: [errorEmbed(msg)] });
+      await interaction.reply({ flags: 64, embeds: [errorEmbed(msg)] });
     }
   },
 };

@@ -91,7 +91,7 @@ module.exports = {
     // Vérification des permissions admin
     const hasAdmin = hasAdminRole(member) || member.permissions.has(PermissionFlagsBits.ManageGuild);
     if (!hasAdmin) {
-      return interaction.reply({ ephemeral: true, embeds: [errorEmbed("❌ Vous devez avoir le rôle administrateur pour utiliser cette commande.")] });
+      return interaction.reply({ flags: 64, embeds: [errorEmbed("❌ Vous devez avoir le rôle administrateur pour utiliser cette commande.")] });
     }
 
     const currentConfig = { ...config };
@@ -107,7 +107,7 @@ module.exports = {
         const fichier = interaction.options.getString("fichier") || "";
 
         if (prix <= 0) {
-          return interaction.reply({ ephemeral: true, embeds: [errorEmbed("❌ Le prix doit être supérieur à 0.")] });
+          return interaction.reply({ flags: 64, embeds: [errorEmbed("❌ Le prix doit être supérieur à 0.")] });
         }
 
         const sku = generateSKU(nom);
@@ -147,7 +147,7 @@ module.exports = {
         const productIndex = products.findIndex(p => p.sku === sku);
 
         if (productIndex === -1) {
-          return interaction.reply({ ephemeral: true, embeds: [errorEmbed("❌ Produit non trouvé.")] });
+          return interaction.reply({ flags: 64, embeds: [errorEmbed("❌ Produit non trouvé.")] });
         }
 
         const product = products[productIndex];
@@ -166,7 +166,7 @@ module.exports = {
         }
         if (prix && prix !== product.priceEUR) {
           if (prix <= 0) {
-            return interaction.reply({ ephemeral: true, embeds: [errorEmbed("❌ Le prix doit être supérieur à 0.")] });
+            return interaction.reply({ flags: 64, embeds: [errorEmbed("❌ Le prix doit être supérieur à 0.")] });
           }
           product.priceEUR = prix;
           changes.push(`Prix: €${prix}`);
@@ -189,7 +189,7 @@ module.exports = {
         }
 
         if (changes.length === 0) {
-          return interaction.reply({ ephemeral: true, embeds: [errorEmbed("❌ Aucune modification spécifiée.")] });
+          return interaction.reply({ flags: 64, embeds: [errorEmbed("❌ Aucune modification spécifiée.")] });
         }
 
         products[productIndex] = product;
@@ -213,7 +213,7 @@ module.exports = {
         const productIndex = products.findIndex(p => p.sku === sku);
 
         if (productIndex === -1) {
-          return interaction.reply({ ephemeral: true, embeds: [errorEmbed("❌ Produit non trouvé.")] });
+          return interaction.reply({ flags: 64, embeds: [errorEmbed("❌ Produit non trouvé.")] });
         }
 
         const product = products[productIndex];
@@ -258,7 +258,7 @@ module.exports = {
           const message = categorieFilter 
             ? `❌ Aucun produit dans la catégorie "${categorieFilter}".`
             : "❌ Aucun produit dans le catalogue.";
-          return interaction.reply({ ephemeral: true, embeds: [errorEmbed(message)] });
+          return interaction.reply({ flags: 64, embeds: [errorEmbed(message)] });
         }
 
         // Grouper par catégorie
@@ -309,7 +309,7 @@ module.exports = {
           await interaction.reply({ embeds: [successEmbed("✅ Vitrine produits actualisée avec succès !")] });
         } catch (error) {
           console.error("Erreur lors de l'actualisation:", error);
-          await interaction.reply({ ephemeral: true, embeds: [errorEmbed("❌ Erreur lors de l'actualisation de la vitrine.")] });
+          await interaction.reply({ flags: 64, embeds: [errorEmbed("❌ Erreur lors de l'actualisation de la vitrine.")] });
         }
         break;
       }

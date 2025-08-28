@@ -36,14 +36,14 @@ module.exports = {
     
     if (!hasAdmin) {
       return interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ You must have administrator permissions to use this command.")]
       });
     }
 
     if (!db.isEnabled()) {
       return interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ Database not available.")]
       });
     }
@@ -55,7 +55,7 @@ module.exports = {
       const ticket = await db.getTicketByChannelId(interaction.channel.id);
       if (!ticket) {
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed("❌ This channel is not a valid ticket.")]
         });
       }
@@ -65,7 +65,7 @@ module.exports = {
         const assignment = await db.getTicketAssignment(ticket.id);
         if (!assignment || assignment.assignee_discord_id !== interaction.user.id) {
           return interaction.reply({
-            ephemeral: true,
+            flags: 64,
             embeds: [errorEmbed("❌ You can only manage quotes for tickets assigned to you.")]
           });
         }
@@ -79,14 +79,14 @@ module.exports = {
 
           if (amount <= 0) {
             return interaction.reply({
-              ephemeral: true,
+              flags: 64,
               embeds: [errorEmbed("❌ Amount must be greater than 0.")]
             });
           }
 
           if (deposit < 0 || deposit >= amount) {
             return interaction.reply({
-              ephemeral: true,
+              flags: 64,
               embeds: [errorEmbed("❌ Deposit must be between 0 and the total amount.")]
             });
           }
@@ -173,7 +173,7 @@ module.exports = {
 
           if (!quotes || quotes.length === 0) {
             return interaction.reply({
-              ephemeral: true,
+              flags: 64,
               embeds: [errorEmbed("❌ No quotes found for this ticket.")]
             });
           }
@@ -194,14 +194,14 @@ module.exports = {
             fields: fields.slice(0, 5)
           });
 
-          await interaction.reply({ ephemeral: true, embeds: [embed] });
+          await interaction.reply({ flags: 64, embeds: [embed] });
           break;
         }
       }
     } catch (error) {
       console.error('Error managing quote:', error);
       await interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ An error occurred while managing the quote.")]
       });
     }

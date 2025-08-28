@@ -25,7 +25,7 @@ module.exports = {
     const hasSupport = supportRoleIds.some(roleId => member.roles.cache.has(roleId));
     if (!hasSupport) {
       return interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ You must have a support role to use this command.")]
       });
     }
@@ -33,7 +33,7 @@ module.exports = {
     // Check if target member has support role
     if (!targetMember || !supportRoleIds.some(roleId => targetMember.roles.cache.has(roleId))) {
       return interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ The selected member must have a support role.")]
       });
     }
@@ -43,14 +43,14 @@ module.exports = {
       const ticket = await db.getTicketByChannelId(interaction.channel.id);
       if (!ticket) {
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed("❌ This channel is not a valid ticket.")]
         });
       }
 
       if (ticket.status === 'closed') {
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed("❌ This ticket is already closed.")]
         });
       }
@@ -70,7 +70,7 @@ module.exports = {
       if (userActiveTickets && userActiveTickets.length > 0) {
         const activeTicket = userActiveTickets[0];
         return interaction.reply({
-          ephemeral: true,
+          flags: 64,
           embeds: [errorEmbed(`❌ ${targetUser} already has an active ticket assigned.\n\n**Their current ticket:** <#${activeTicket.tickets.channel_id}>\n\nThey must complete or close their current ticket before being assigned a new one.`)]
         });
       }
@@ -116,7 +116,7 @@ module.exports = {
     } catch (error) {
       console.error('Error during assignment:', error);
       await interaction.reply({
-        ephemeral: true,
+        flags: 64,
         embeds: [errorEmbed("❌ An error occurred while assigning the ticket.")]
       });
     }

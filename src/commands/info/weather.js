@@ -59,10 +59,10 @@ module.exports = {
     const run = async () => {
       const cached = cache.get(key);
       if (cached) {
-        return interaction.reply({ ephemeral: true, embeds: [cached] });
+        return interaction.reply({ flags: 64, embeds: [cached] });
       }
       try {
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: 64 });
         const g = await geocode(city);
         if (!g) {
           return interaction.editReply({ embeds: [errorEmbed("City not found. Try a broader query (e.g., 'Paris, FR').")] });

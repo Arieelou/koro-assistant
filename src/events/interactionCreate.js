@@ -32,7 +32,6 @@ module.exports = {
         } else {
           await interaction.respond([]).catch(() => {});
         }
-        logger.perf(`Autocomplete: ${interaction.commandName}`, startTime);
         return;
       }
 
